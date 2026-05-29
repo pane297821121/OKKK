@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>木葉忍物街 - 火影忍者主題拉霸機</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: RocknRoll One & Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=RocknRoll+One&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #120702;
+            background-image: 
+                radial-gradient(circle at 50% 30%, #3a1705 0%, #0d0401 100%);
+        }
+        .naruto-font {
+            font-family: 'RocknRoll One', 'Noto Sans TC', sans-serif;
+        }
+        /* 木葉忍風外框與金屬質感 */
+        .shinobi-container {
+            border: 4px solid #e65c00;
+            background: linear-gradient(135deg, #2a1104 0%, #0f0501 100%);
+            box-shadow: 0 0 35px rgba(230, 92, 0, 0.3), inset 0 0 25px rgba(0, 0, 0, 0.85);
+        }
+        /* 滾輪欄位遮罩 */
+        .slot-column-box {
+            background: #070200;
+            border: 3px solid #5a2203;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.95);
+            overflow: hidden;
+            height: 150px;
+        }
+        .slot-wrapper {
+            transition: transform 0.1s ease-out;
+        }
+        .slot-item {
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 4px;
+        }
+        /* 實體拉把結構 */
+        .handle-wrapper {
+            width: 70px;
+            height: 240px;
+            position: relative;
+        }
+        .handle-base {
+            width: 20px;
+            height: 130px;
+            background: linear-gradient(to right, #2d3748, #4a5568, #1a202c);
+            border-radius: 10px;
+            position: absolute;
+            left: 25px;
+            top: 55px;
+            box-shadow: inset -3px -3px 6px rgba(0,0,0,0.7), 2px 2px 6px rgba(0,0,0,0.5);
+        }
+        .handle-shaft {
+            width: 10px;
+            height: 110px;
+            background: linear-gradient(to right, #cbd5e1, #f8fafc, #64748b);
+            position: absolute;
+            left: 30px;
+            top: 15px;
+            border-radius: 5px;
+            transform-origin: bottom center;
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            box-shadow: 0 5px 8px rgba(0,0,0,0.4);
+        }
+        .handle-ball {
+            width: 38px;
+            height: 38px;
+            background: radial-gradient(circle at 35% 35%, #ff4500, #990000);
+            border-radius: 50%;
+            position: absolute;
+            left: -14px;
+            top: -26px;
+            box-shadow: 
+                0 6px 10px rgba(0,0,0,0.6), 
+                inset -4px -4px 8px rgba(0,0,0,0.4),
+                0 0 10px rgba(255, 69, 0, 0.4);
+        }
+        /* 拉下拉桿時的動畫樣式 */
+        .handle-shaft.pulled {
+            transform: scaleY(0.25) translateY(85px);
+        }
+        /* 木葉捲軸裝飾線條 */
+        .scroll-border {
+            border-image: linear-gradient(to right, #e65c00 0%, #fadc19 50%, #e65c00 100%) 1;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-amber-50 flex flex-col justify-between p-4">
+
+    <!-- 標題 -->
+    <header class="w-full max-w-4xl mx-auto text-center py-4 border-b-4 scroll-border">
+        <h1 class="naruto-font text-3xl sm:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-500 tracking-widest">
+            木葉忍具街・修煉拉霸機
+        </h1>
+        <p class="text-xs text-orange-500 font-bold tracking-widest mt-1">NINJA GEAR & RATIO SLOT MACHINE</p>
+    </header>
+
+    <!-- 遊戲主容器 -->
+    <main class="flex-grow flex items-center justify-center py-6">
+        <div class="w-full max-w-3xl shinobi-container rounded-3xl p-6 md:p-8">
+            
+            <!-- 上方中獎結果顯示 -->
+            <div class="mb-6 bg-black/75 rounded-2xl p-4 border border-orange-500/30 text-center shadow-inner">
+                <div class="text-[11px] text-orange-400 font-black tracking-widest">SCROLL RESULT ｜ 結算卷軸</div>
+                <div id="result-display" class="naruto-font text-lg md:text-xl font-bold text-yellow-300 mt-1 tracking-wide">
+                    拉動右側手把發動拉霸！
+                </div>
+            </div>
+
+            <!-- 拉霸機與手柄 -->
+            <div class="flex items-center justify-between gap-6">
+                
+                <!-- 滾輪核心面板 -->
+                <div class="flex-grow grid grid-cols-3 gap-3 md:gap-4 bg-black/60 p-4 rounded-2xl border-2 border-orange-900/60 relative">
+                    <!-- 中線準心 -->
+                    <div class="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-0.5 bg-red-600/50 shadow-[0_0_10px_rgba(239,68,68,0.8)] z-10 pointer-events-none"></div>
+
+                    <!-- 欄位一：商品 -->
+                    <div class="flex flex-col">
+                        <div class="text-center text-xs font-black text-orange-400 mb-2 tracking-wide">商品</div>
+                        <div class="slot-column-box rounded-xl">
+                            <div id="wrapper-item" class="slot-wrapper">
+                                <!-- JS 動態產出 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 欄位二：成本 -->
+                    <div class="flex flex-col">
+                        <div class="text-center text-xs font-black text-cyan-400 mb-2 tracking-wide">成本</div>
+                        <div class="slot-column-box rounded-xl">
+                            <div id="wrapper-cost" class="slot-wrapper">
+                                <!-- JS 動態產出 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 欄位三：成數 -->
+                    <div class="flex flex-col">
+                        <div class="text-center text-xs font-black text-purple-400 mb-2 tracking-wide">成數</div>
+                        <div class="slot-column-box rounded-xl">
+                            <div id="wrapper-mult" class="slot-wrapper">
+                                <!-- JS 動態產出 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右側拉把 -->
+                <div class="handle-wrapper flex flex-col items-center justify-center">
+                    <div class="handle-base">
+                        <div id="slot-handle" class="handle-shaft">
+                            <div class="handle-ball"></div>
+                        </div>
+                    </div>
+                    <div class="text-[10px] text-orange-500 font-extrabold tracking-widest text-center mt-12 select-none">
+                        PULL
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 發動大按鈕 -->
+            <div class="mt-6">
+                <button id="spin-btn" onclick="triggerSpin()" class="w-full py-4 bg-gradient-to-r from-orange-600 via-amber-500 to-yellow-500 hover:from-orange-500 hover:to-yellow-400 text-black font-black tracking-widest text-lg rounded-xl shadow-lg transition-all active:scale-[0.98]">
+                    發動拉霸之術！
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 底部歷史交易紀錄 -->
+    <footer class="w-full max-w-4xl mx-auto bg-black/60 p-4 rounded-xl border border-orange-950/40 text-xs">
+        <div class="flex justify-between items-center border-b border-orange-900/40 pb-2 mb-2">
+            <span class="text-orange-400 font-bold"><i class="fa-solid fa-scroll mr-1.5"></i> 忍術修煉履歷</span>
+            <span class="text-stone-500">最近 5 筆紀錄</span>
+        </div>
+        <div id="log-container" class="space-y-1.5 text-stone-300">
+            <div class="text-center text-stone-600 py-2">尚無交易紀錄</div>
+        </div>
+    </footer>
+
+    <!-- 遊戲控制邏輯 -->
+    <script>
+        // 1. 商品資料設定 (向量 SVG)
+        const ITEMS = [
+            { 
+                name: "一樂拉麵", 
+                svg: `<svg viewBox="0 0 64 64" class="w-12 h-12" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 32 C12 48, 52 48, 52 32 Z" fill="#e74c3c" stroke="#110501" stroke-width="3"/>
+                        <path d="M12 32 L52 32" stroke="#f1c40f" stroke-width="4"/>
+                        <path d="M16 28 Q 24 20, 32 28 T 48 28" fill="none" stroke="#f1c40f" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="32" cy="24" r="7" fill="#ffffff" stroke="#110501" stroke-width="1.5"/>
+                        <circle cx="32" cy="24" r="4" fill="#f1c40f"/>
+                        <circle cx="44" cy="24" r="5" fill="#ffffff" stroke="#110501" stroke-width="1.5"/>
+                        <path d="M44 24 Q 42 22, 44 20" fill="none" stroke="#e74c3c" stroke-width="1.5"/>
+                      </svg>`
+            },
+            { 
+                name: "寫輪眼", 
+                svg: `<svg viewBox="0 0 64 64" class="w-12 h-12" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="32" cy="32" r="26" fill="#110501" stroke="#e65c00" stroke-width="2"/>
+                        <circle cx="32" cy="32" r="20" fill="#cc0000"/>
+                        <circle cx="32" cy="32" r="13" fill="none" stroke="#110501" stroke-width="1.5"/>
+                        <circle cx="32" cy="32" r="5" fill="#110501"/>
+                        <!-- 勾玉 (Tomoe) -->
+                        <path d="M32 19 C35 19, 36 21, 35 23 C34 24, 32 24, 31 22 Z" fill="#110501"/>
+                        <path d="M21 38 C20 35, 22 34, 24 35 C25 36, 24 38, 22 39 Z" fill="#110501"/>
+                        <path d="M41 35 C43 37, 42 39, 40 38 C38 37, 39 35, 41 34 Z" fill="#110501"/>
+                      </svg>`
+            },
+            { 
+                name: "木葉護額", 
+                svg: `<svg viewBox="0 0 64 64" class="w-12 h-12" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M6 24 L58 24 L54 40 L10 40 Z" fill="#4a5568" stroke="#110501" stroke-width="2"/>
+                        <rect x="14" y="26" width="36" height="12" fill="#cbd5e1" stroke="#110501" stroke-width="2" rx="1"/>
+                        <!-- 木葉標誌 -->
+                        <path d="M30 32 C30 28, 35 28, 35 32 C35 35, 28 35, 30 32 Z" fill="none" stroke="#110501" stroke-width="1.5"/>
+                        <path d="M28 35 L26 37" stroke="#110501" stroke-width="1.5"/>
+                        <!-- 鉚釘 -->
+                        <circle cx="17" cy="32" r="1.5" fill="#475569"/>
+                        <circle cx="47" cy="32" r="1.5" fill="#475569"/>
+                      </svg>`
+            },
+            { 
+                name: "螺旋丸", 
+                svg: `<svg viewBox="0 0 64 64" class="w-12 h-12" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="32" cy="32" r="24" fill="none" stroke="#60a5fa" stroke-width="1" stroke-dasharray="4 4"/>
+                        <circle cx="32" cy="32" r="18" fill="none" stroke="#3b82f6" stroke-width="2" stroke-dasharray="8 4"/>
+                        <circle cx="32" cy="32" r="10" fill="#93c5fd" opacity="0.8"/>
+                        <!-- 旋渦流線 -->
+                        <path d="M32 14 C42 14, 46 24, 38 28 C30 32, 28 22, 32 20" fill="none" stroke="#ffffff" stroke-width="2"/>
+                        <path d="M32 50 C22 50, 18 40, 26 36 C34 32, 36 42, 32 44" fill="none" stroke="#60a5fa" stroke-width="1.5"/>
+                      </svg>`
+            },
+            { 
+                name: "特製苦無", 
+                svg: `<svg viewBox="0 0 64 64" class="w-12 h-12" xmlns="http://www.w3.org/2000/svg">
+                        <!-- 苦無尖端 -->
+                        <path d="M32 8 L40 28 L32 32 L24 28 Z" fill="#475569" stroke="#110501" stroke-width="2"/>
+                        <!-- 劍脊 -->
+                        <line x1="32" y1="8" x2="32" y2="32" stroke="#1e293b" stroke-width="2"/>
+                        <!-- 把手 -->
+                        <rect x="30" y="32" width="4" height="16" fill="#cbd5e1" stroke="#110501" stroke-width="2"/>
+                        <!-- 綁帶細節 -->
+                        <line x1="30" y1="36" x2="34" y2="38" stroke="#475569" stroke-width="1.5"/>
+                        <line x1="30" y1="42" x2="34" y2="44" stroke="#475569" stroke-width="1.5"/>
+                        <!-- 圓環 -->
+                        <circle cx="32" cy="52" r="4" fill="none" stroke="#110501" stroke-width="2"/>
+                      </svg>`
+            }
+        ];
+
+        // 2. 成本資料設定 (依據試算表精確數值)
+        const COSTS = [
+            { value: 100, label: "100" },
+            { value: 150, label: "150" },
+            { value: 200, label: "200" },
+            { value: 600, label: "600" },
+            { value: 12000, label: "12000" },
+            { value: 400, label: "400" },
+            { value: 500, label: "500" },
+            { value: 800, label: "800" }
+        ];
+
+        // 3. 成數資料設定 (精確對應試算表中的成數中文與實際倍率數值)
+        const MULTIPLIERS = [
+            { value: 0.1, label: "一成" },
+            { value: 0.2, label: "兩成" },
+            { value: 0.3, label: "三成" },
+            { value: 0.4, label: "四成" },
+            { value: 0.5, label: "五成" },
+            { value: 0.6, label: "六成" },
+            { value: 0.7, label: "七成" },
+            { value: 0.8, label: "八成" },
+            { value: 0.9, label: "九成" },
+            { value: 1.0, label: "十成" }
+        ];
+
+        const wrapperItem = document.getElementById("wrapper-item");
+        const wrapperCost = document.getElementById("wrapper-cost");
+        const wrapperMult = document.getElementById("wrapper-mult");
+        const resultDisplay = document.getElementById("result-display");
+        const spinBtn = document.getElementById("spin-btn");
+        const handle = document.getElementById("slot-handle");
+        const logContainer = document.getElementById("log-container");
+
+        let isSpinning = false;
+        const ITEM_HEIGHT = 150; // 每格高
+
+        // 初始化
+        function init() {
+            populateColumn(wrapperItem, ITEMS, "item");
+            populateColumn(wrapperCost, COSTS, "cost");
+            populateColumn(wrapperMult, MULTIPLIERS, "mult");
+        }
+
+        // 填充滾輪 (重複多份以打造無縫滾動視覺效果)
+        function populateColumn(wrapper, dataArray, type) {
+            wrapper.innerHTML = "";
+            const repeats = 15; 
+            for (let r = 0; r < repeats; r++) {
+                dataArray.forEach((item) => {
+                    const el = document.createElement("div");
+                    el.className = "slot-item";
+                    
+                    if (type === "item") {
+                        el.innerHTML = `
+                            <div class="flex flex-col items-center justify-center">
+                                ${item.svg}
+                                <span class="text-xs text-orange-200 font-bold mt-1.5">${item.name}</span>
+                            </div>
+                        `;
+                    } else if (type === "cost") {
+                        el.innerHTML = `
+                            <span class="text-2xl font-black text-cyan-400">${item.label}</span>
+                        `;
+                    } else if (type === "mult") {
+                        el.innerHTML = `
+                            <span class="text-2xl font-black text-purple-400">${item.label}</span>
+                        `;
+                    }
+                    wrapper.appendChild(el);
+                });
+            }
+        }
+
+        // 發動拉霸
+        function triggerSpin() {
+            if (isSpinning) return;
+
+            isSpinning = true;
+            spinBtn.disabled = true;
+            resultDisplay.innerText = "⚡ 忍術・拉霸旋轉中...";
+            resultDisplay.className = "naruto-font text-xl font-bold text-orange-400 mt-1 animate-pulse";
+
+            // 手柄下拉動畫
+            handle.classList.add("pulled");
+            setTimeout(() => {
+                handle.classList.remove("pulled");
+            }, 250);
+
+            // 隨機產生目標落點
+            const targetItemIdx = Math.floor(Math.random() * ITEMS.length);
+            const targetCostIdx = Math.floor(Math.random() * COSTS.length);
+            const targetMultIdx = Math.floor(Math.random() * MULTIPLIERS.length);
+
+            const itemOffset = (10 * ITEMS.length + targetItemIdx) * ITEM_HEIGHT;
+            const costOffset = (10 * COSTS.length + targetCostIdx) * ITEM_HEIGHT;
+            const multOffset = (10 * MULTIPLIERS.length + targetMultIdx) * ITEM_HEIGHT;
+
+            // 啟動旋轉過渡
+            spinColumn(wrapperItem, itemOffset, 1600);
+            spinColumn(wrapperCost, costOffset, 1900);
+            spinColumn(wrapperMult, multOffset, 2200);
+
+            // 結算落點
+            setTimeout(() => {
+                resetColumnPosition(wrapperItem, targetItemIdx);
+                resetColumnPosition(wrapperCost, targetCostIdx);
+                resetColumnPosition(wrapperMult, targetMultIdx);
+
+                resolveResult(targetItemIdx, targetCostIdx, targetMultIdx);
+            }, 2300);
+        }
+
+        function spinColumn(wrapper, offset, duration) {
+            wrapper.style.transition = `transform ${duration}ms cubic-bezier(0.1, 0.8, 0.25, 1)`;
+            wrapper.style.transform = `translateY(-${offset}px)`;
+        }
+
+        function resetColumnPosition(wrapper, targetIndex) {
+            wrapper.style.transition = "none";
+            const offset = targetIndex * ITEM_HEIGHT;
+            wrapper.style.transform = `translateY(-${offset}px)`;
+        }
+
+        // 結算與顯示
+        function resolveResult(itemIdx, costIdx, multIdx) {
+            isSpinning = false;
+            spinBtn.disabled = false;
+
+            const selectedItem = ITEMS[itemIdx];
+            const selectedCost = COSTS[costIdx];
+            const selectedMult = MULTIPLIERS[multIdx];
+
+            // 成本 * 成數
+            const finalValue = Math.round(selectedCost.value * selectedMult.value);
+
+            // 面板更新 (去掉任何括號)
+            resultDisplay.innerText = `獲得：${selectedItem.name} ｜ 成本：${selectedCost.label} ｜ 成數：${selectedMult.label} ＝ 最終：${finalValue}`;
+            resultDisplay.className = "naruto-font text-lg md:text-xl font-bold text-yellow-300 mt-1";
+
+            // 新增至歷史紀錄
+            addLog(selectedItem.name, selectedCost.label, selectedMult.label, finalValue);
+        }
+
+        // 紀錄日誌 (去掉括號與多餘格式)
+        function addLog(item, cost, mult, total) {
+            if (logContainer.innerHTML.includes("尚無交易紀錄")) {
+                logContainer.innerHTML = "";
+            }
+
+            const row = document.createElement("div");
+            row.className = "flex justify-between items-center bg-black/40 p-2.5 rounded-lg border border-orange-950/40 text-xs";
+            row.innerHTML = `
+                <span>${item} ｜ 成本：${cost} ｜ 成數：${mult}</span>
+                <span class="text-yellow-400 font-bold">${total}</span>
+            `;
+
+            logContainer.insertBefore(row, logContainer.firstChild);
+
+            // 限制 5 筆
+            if (logContainer.children.length > 5) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        window.onload = () => {
+            init();
+            handle.addEventListener("click", triggerSpin);
+        };
+    </script>
+</body>
+</html>
